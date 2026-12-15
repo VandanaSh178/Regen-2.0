@@ -13,11 +13,13 @@ from gate_controller import gate_manager
 
 # ================== 1. APP INIT ==================
 app = Flask(__name__, template_folder="../templates", static_folder="../static")
-app.secret_key = "nit-manipur-astra-security"
+app.secret_key = os.environ.get("FLASK_SECRET_KEY")
+if not app.secret_key:
+    raise RuntimeError("FLASK_SECRET_KEY must be set in the environment.")
 
 # ================== 2. ADMIN CREDENTIALS ==================
-ADMIN_USER = "admin"
-ADMIN_PASSWORD_HASH = generate_password_hash("nitmanipur@2026")
+ADMIN_USER = os.environ.get("ADMIN_USER", "admin")
+ADMIN_PASSWORD_HASH = os.environ.get("ADMIN_PASSWORD_HASH")
 
 # ================== 3. AUTH DECORATOR ==================
 def admin_required(f):
@@ -115,7 +117,7 @@ def admin_login():
         username = data.get("username")
         password = data.get("password")
 
-        if username == ADMIN_USER and check_password_hash(ADMIN_PASSWORD_HASH, password):
+        if ADMIN_PASSWORD_HASH and username == ADMIN_USER and password and check_password_hash(ADMIN_PASSWORD_HASH, password):
             session["admin"] = True
             return jsonify({"success": True})
         return jsonify({"success": False, "message": "Invalid Credentials"}), 401
